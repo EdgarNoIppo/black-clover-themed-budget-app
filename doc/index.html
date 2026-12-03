@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b10" />
+  <meta name="description" content="Anti-Magic Ledger: a debt payoff and cash-flow grimoire synced to Google Sheets." />
+  <title>Anti-Magic Ledger · Debt Payoff Grimoire</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0b10'/%3E%3Cpath d='M12 46 L10 22 L22 32 L26 12 L32 28 L38 12 L42 32 L54 22 L52 46 Z' fill='%23111118' stroke='%23d4af37' stroke-width='2.5'/%3E%3Cpath d='M32 30 L37 38 L32 46 L27 38 Z' fill='%23e6192e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ================================================================
+     SHARED SVG DEFINITIONS (gradients and filters reused by every sword)
+     Kept at 0x0 instead of display:none so browsers still render the paint servers.
+     ================================================================ -->
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="swGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7dc8a" />
+      <stop offset=".5" stop-color="#d4af37" />
+      <stop offset="1" stop-color="#6e5310" />
+    </linearGradient>
+    <linearGradient id="swSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5c5c6b" />
+      <stop offset=".35" stop-color="#23232c" />
+      <stop offset=".5" stop-color="#0d0d13" />
+      <stop offset=".65" stop-color="#1c1c24" />
+      <stop offset="1" stop-color="#3e3e4b" />
+    </linearGradient>
+    <linearGradient id="swObsidian" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b1a22" />
+      <stop offset=".5" stop-color="#07070b" />
+      <stop offset="1" stop-color="#1a0c12" />
+    </linearGradient>
+    <linearGradient id="swKatana" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a9aac" />
+      <stop offset=".45" stop-color="#3a3a46" />
+      <stop offset=".8" stop-color="#d8d8e4" />
+      <stop offset="1" stop-color="#f3f3f8" />
+    </linearGradient>
+    <linearGradient id="swCrimson" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6b0410" />
+      <stop offset=".5" stop-color="#e6192e" />
+      <stop offset="1" stop-color="#ff5466" />
+    </linearGradient>
+    <linearGradient id="swGrip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2a33" />
+      <stop offset="1" stop-color="#0b0b10" />
+    </linearGradient>
+    <filter id="swAuraBlur" x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation="3.2" />
+    </filter>
+    <filter id="swGlow" x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation="1.2" result="b" />
+      <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<div class="backdrop" aria-hidden="true"></div>
+
+<!-- ================================================================
+     HERO: asymmetric anti-magic demon wings + floating horned crown
+     ================================================================ -->
+<header class="hero">
+  <svg class="hero-art" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="wingMembrane" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#22222e" />
+        <stop offset=".35" stop-color="#101017" />
+        <stop offset=".7" stop-color="#0a0a0f" />
+        <stop offset="1" stop-color="#2c050b" />
+      </linearGradient>
+      <linearGradient id="wingRim" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff4a5c" />
+        <stop offset=".45" stop-color="#e6192e" />
+        <stop offset="1" stop-color="#4a020a" />
+      </linearGradient>
+      <linearGradient id="boneG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#1a1a22" />
+        <stop offset=".6" stop-color="#3b3b49" />
+        <stop offset="1" stop-color="#5a5a6a" />
+      </linearGradient>
+      <radialGradient id="rootGlow" cx="0.44" cy="0.58" r="0.42">
+        <stop offset="0" stop-color="#e6192e" stop-opacity=".55" />
+        <stop offset=".5" stop-color="#8a0715" stop-opacity=".22" />
+        <stop offset="1" stop-color="#0b0b10" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="crownBody" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2a2a36" />
+        <stop offset=".6" stop-color="#0b0b10" />
+        <stop offset="1" stop-color="#1a1a22" />
+      </linearGradient>
+      <linearGradient id="hornG" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#14141b" />
+        <stop offset=".65" stop-color="#2d2d38" />
+        <stop offset="1" stop-color="#e6192e" />
+      </linearGradient>
+      <linearGradient id="heroGold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fbe3a0" />
+        <stop offset=".5" stop-color="#d4af37" />
+        <stop offset="1" stop-color="#7a5c12" />
+      </linearGradient>
+      <linearGradient id="hornBlack" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#4a4a58" />
+        <stop offset=".35" stop-color="#1c1c24" />
+        <stop offset="1" stop-color="#050507" />
+      </linearGradient>
+      <linearGradient id="bandBlack" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3a3a46" />
+        <stop offset=".45" stop-color="#15151c" />
+        <stop offset="1" stop-color="#050507" />
+      </linearGradient>
+      <linearGradient id="crestBlack" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2e2e3a" />
+        <stop offset="1" stop-color="#08080c" />
+      </linearGradient>
+      <filter id="smoke" x="-30%" y="-30%" width="160%" height="160%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.02" numOctaves="3" seed="7" result="noise">
+          <animate attributeName="baseFrequency" dur="18s" values="0.011 0.02;0.014 0.026;0.011 0.02" repeatCount="indefinite" />
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="38" xChannelSelector="R" yChannelSelector="G" result="d" />
+        <feGaussianBlur in="d" stdDeviation="6" />
+      </filter>
+      <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="3" result="g" />
+        <feMerge><feMergeNode in="g" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+      <filter id="hardGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="7" />
+      </filter>
+    </defs>
+
+    <!-- ambient anti-magic aura -->
+    <rect width="1200" height="320" fill="url(#rootGlow)" />
+    <g filter="url(#smoke)" opacity=".75">
+      <path d="M560,190 C430,90 250,40 40,40 C150,120 160,230 300,300 C400,300 480,260 560,220 Z" fill="#7a0612" />
+      <path d="M660,200 C760,130 900,100 1100,80 C1020,150 990,230 860,270 C780,260 720,240 660,215 Z" fill="#4a030b" />
+    </g>
+
+    <!-- background slash streaks -->
+    <g class="hero-slashes" stroke="#e6192e" stroke-linecap="round" fill="none">
+      <path d="M180,300 L470,40" stroke-width="2" opacity=".25" />
+      <path d="M230,310 L520,70" stroke-width="1" opacity=".35" />
+      <path d="M760,300 L1010,30" stroke-width="1.5" opacity=".2" />
+      <path d="M820,310 L1100,60" stroke-width="1" opacity=".18" />
+    </g>
+
+    <!-- ===== RIGHT WING: small, torn, half-formed (asymmetry) ===== -->
+    <g transform="translate(0 -34)"><g class="wing wing-right" opacity=".78">
+      <path d="M686,174 C742,126 826,108 908,100 C962,96 1016,78 1068,52 L1038,112 L1092,136 L1004,148 L1036,206 L962,180 L958,242 L906,194 L880,252 L850,198 L798,228 L790,194 L700,202 Z"
+            fill="url(#wingRim)" opacity=".55" filter="url(#softGlow)" />
+      <path d="M690,178 C740,132 820,114 900,106 C950,102 1010,86 1060,62 L1030,118 L1080,140 L1000,150 L1030,205 L960,182 L955,240 L905,196 L880,250 L850,200 L800,230 L790,196 L700,200 Z"
+            fill="url(#wingMembrane)" stroke="#e6192e" stroke-width="1.2" stroke-linejoin="miter" />
+      <g stroke="url(#boneG)" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M694,184 Q880,96 1060,62" />
+        <path d="M694,184 Q900,130 1080,140" />
+        <path d="M694,184 Q880,160 1030,205" />
+        <path d="M694,184 Q840,180 955,240" />
+        <path d="M694,184 Q800,196 880,250" />
+      </g>
+      <g stroke="#e6192e" stroke-width=".9" fill="none" class="veins">
+        <path d="M720,176 Q820,150 900,150 Q960,150 1010,170" />
+        <path d="M740,190 Q820,186 900,208" />
+      </g>
+      <path d="M930,150 L946,144 L944,162 Z M860,182 L874,178 L870,194 Z" fill="#050507" />
+    </g>
+
+    <!-- ===== LEFT WING: massive, jagged, obsidian + crimson ===== -->
+    <g class="wing wing-left">
+      <!-- crimson rim layer -->
+      <path d="M524,170 C470,110 400,76 300,58 C200,42 120,26 22,8 L66,74 L12,140 L108,140 L78,226 L176,188 L160,284 L248,220 L270,312 L330,232 L380,300 L404,224 L470,262 L462,200 L528,206 Z"
+            fill="url(#wingRim)" opacity=".7" filter="url(#softGlow)" />
+      <!-- membrane -->
+      <path d="M520,175 C470,120 400,85 300,68 C210,52 130,40 40,22 L78,78 L30,138 L118,132 L92,212 L180,178 L170,268 L250,208 L272,296 L326,220 L372,286 L398,214 L456,248 L452,196 L520,200 Z"
+            fill="url(#wingMembrane)" stroke="#e6192e" stroke-width="1.4" stroke-linejoin="miter" />
+      <!-- inner crimson membrane shading -->
+      <path d="M500,184 C450,150 380,130 300,120 C230,112 160,100 96,96 L150,140 L130,190 L200,170 L210,236 L262,196 L290,258 L330,206 L370,250 L392,202 L440,222 L446,192 Z"
+            fill="#e6192e" opacity=".08" />
+      <!-- bone struts -->
+      <g stroke="url(#boneG)" stroke-width="3.4" fill="none" stroke-linecap="round">
+        <path d="M515,182 Q300,120 30,138" />
+        <path d="M515,182 Q330,150 92,212" />
+        <path d="M515,182 Q360,180 170,268" />
+        <path d="M515,182 Q420,200 272,296" />
+        <path d="M515,182 Q460,215 372,286" />
+        <path d="M515,182 Q495,215 456,248" />
+      </g>
+      <!-- leading edge arm -->
+      <path d="M520,175 C470,120 400,85 300,68 C210,52 130,40 40,22" fill="none" stroke="#6a6a7c" stroke-width="5" stroke-linecap="round" />
+      <path d="M516,170 C468,118 398,84 300,66 C212,50 132,38 44,21" fill="none" stroke="#c9c9d6" stroke-width="1" opacity=".55" />
+      <!-- spikes along the arm -->
+      <path d="M430,108 L438,82 L446,112 Z M352,80 L356,54 L366,84 Z M266,62 L268,38 L280,66 Z M180,46 L178,24 L192,50 Z" fill="#14141c" stroke="#e6192e" stroke-width=".8" />
+      <!-- glowing veins -->
+      <g class="veins" stroke="#ff2b40" stroke-width="1" fill="none" stroke-linecap="round">
+        <path d="M480,170 Q400,150 330,150 Q260,150 200,128 Q160,114 120,120" />
+        <path d="M470,190 Q400,196 340,214 Q300,226 250,240" />
+        <path d="M420,176 Q360,168 300,184 Q250,198 190,214" />
+        <path d="M380,150 L360,120 M300,150 L292,112 M240,140 L250,104" />
+      </g>
+      <!-- torn holes -->
+      <path d="M210,150 L226,142 L232,160 L218,168 Z M330,190 L346,184 L344,204 Z M140,100 L150,96 L156,110 L146,114 Z M410,226 L420,220 L424,236 Z" fill="#030305" stroke="#5a0610" stroke-width=".6" />
+      <!-- claw tips -->
+      <path d="M40,22 L28,10 L48,18 Z M30,138 L14,142 L32,130 Z M92,212 L80,226 L96,204 Z M170,268 L162,286 L178,262 Z M272,296 L270,314 L282,290 Z M372,286 L378,302 L380,280 Z M456,248 L466,262 L462,242 Z" fill="#d4af37" opacity=".9" />
+      <!-- shoulder root -->
+      <circle cx="516" cy="182" r="9" fill="#0b0b10" stroke="#e6192e" stroke-width="2" />
+      <circle cx="516" cy="182" r="3.5" fill="#ff2b40" filter="url(#softGlow)" />
+    </g>
+
+    </g><!-- /wings lift -->
+
+    <!-- ===== HORNED CROWN (from Edgar's design): black band, jagged crest with a glowing crimson core, curled horns ===== -->
+    <g class="crown">
+      <ellipse cx="600" cy="124" rx="96" ry="8" fill="#e6192e" opacity=".35" filter="url(#hardGlow)" class="crown-shadow" />
+      <g class="crown-body">
+        <!-- back of the band, seen through the ring -->
+        <path d="M506,74 Q600,50 694,74 L694,82 Q600,60 506,82 Z" fill="#050507" stroke="#1c1c24" stroke-width="1" />
+
+        <!-- left curled horn -->
+        <g class="horn">
+          <path d="M512,70 C494,46 458,34 430,46 C404,58 398,92 414,112 C428,130 456,128 464,110 C470,96 460,84 448,88 C456,92 456,104 446,108 C432,112 420,98 424,82 C430,62 458,58 478,72 C490,80 500,92 510,100 Z"
+                fill="url(#hornBlack)" stroke="#000" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M470,52 C452,48 436,54 428,68 M488,62 C468,56 448,62 440,78 M500,78 C484,70 466,74 458,86" fill="none" stroke="#5a5a6a" stroke-width="1.6" stroke-linecap="round" opacity=".7" />
+          <path d="M446,42 C426,46 410,62 408,84" fill="none" stroke="#8a8a9c" stroke-width="1.4" stroke-linecap="round" opacity=".55" />
+        </g>
+        <!-- right curled horn (mirror) -->
+        <g class="horn" transform="translate(1200 0) scale(-1 1)">
+          <path d="M512,70 C494,46 458,34 430,46 C404,58 398,92 414,112 C428,130 456,128 464,110 C470,96 460,84 448,88 C456,92 456,104 446,108 C432,112 420,98 424,82 C430,62 458,58 478,72 C490,80 500,92 510,100 Z"
+                fill="url(#hornBlack)" stroke="#000" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M470,52 C452,48 436,54 428,68 M488,62 C468,56 448,62 440,78 M500,78 C484,70 466,74 458,86" fill="none" stroke="#5a5a6a" stroke-width="1.6" stroke-linecap="round" opacity=".7" />
+          <path d="M446,42 C426,46 410,62 408,84" fill="none" stroke="#8a8a9c" stroke-width="1.4" stroke-linecap="round" opacity=".55" />
+        </g>
+
+        <!-- front face of the band -->
+        <path d="M502,74 Q600,104 698,74 L700,100 Q600,132 500,100 Z" fill="url(#bandBlack)" stroke="#000" stroke-width="1.2" />
+        <path d="M504,78 Q600,108 696,78" fill="none" stroke="#6a6a7c" stroke-width="1" opacity=".6" />
+        <path d="M508,104 Q600,134 692,104" fill="none" stroke="#000" stroke-width="2" opacity=".8" />
+
+        <!-- jagged black crest -->
+        <path d="M520,84 L528,58 L542,70 L552,40 L568,62 L582,26 L600,52 L618,26 L632,62 L648,40 L658,70 L672,58 L680,84 Q600,110 520,84 Z"
+              fill="url(#crestBlack)" stroke="#000" stroke-width="1.6" stroke-linejoin="miter" />
+        <!-- glowing crimson core -->
+        <path class="crest-core" d="M536,86 L542,70 L552,78 L558,56 L570,72 L582,44 L594,66 L600,58 L606,66 L618,44 L630,72 L642,56 L648,78 L658,70 L664,86 Q600,104 536,86 Z"
+              fill="#e6192e" filter="url(#softGlow)" />
+        <path d="M546,84 L554,76 L560,80 L570,66 L578,76 L586,58 L600,72 L614,58 L622,76 L630,66 L640,80 L646,76 L654,84" fill="none" stroke="#ff8a96" stroke-width="1.2" opacity=".8" />
+        <path d="M548,90 L558,82 L570,86 L582,76 L600,84 L618,76 L630,86 L642,82 L652,90" fill="none" stroke="#5a020b" stroke-width="1.4" />
+      </g>
+    </g>
+
+    <!-- embers -->
+    <g class="embers" fill="#ff3b4e">
+      <circle cx="420" cy="260" r="2" /><circle cx="300" cy="240" r="1.5" /><circle cx="510" cy="230" r="1.8" />
+      <circle cx="760" cy="250" r="1.6" /><circle cx="880" cy="230" r="1.2" /><circle cx="640" cy="270" r="2.2" />
+      <circle cx="200" cy="200" r="1.3" /><circle cx="980" cy="200" r="1.4" />
+    </g>
+  </svg>
+
+  <img class="art-img hero-img" data-art="hero" alt="" hidden />
+  <img class="art-img crown-img" data-art="crown" alt="" hidden />
+
+  <div class="hero-inner">
+    <p class="eyebrow">Debt Payoff Grimoire</p>
+    <h1 class="title">ANTI-MAGIC <span>LEDGER</span></h1>
+    <p class="tagline">No magic. No shortcuts. Every dollar is a strike.</p>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn btn-ghost" id="syncBtn" type="button" title="Sync with Grimoire">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.5 2.5v5h-5M5.5 21.5v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Sync with Grimoire</span>
+    </button>
+    <span class="sync-status" id="syncStatus" role="status" aria-live="polite">Local mode</span>
+    <button class="btn btn-danger-ghost" id="resetBtn" type="button" title="New Month Reset">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>New Month Reset</span>
+    </button>
+    <button class="btn btn-gold-ghost" id="configBtn" type="button" title="Grimoire Config">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8l1.5 3 3 .5-2.2 2.1.5 3.1L12 15.2 9.2 16.7l.5-3.1L7.5 11.5l3-.5z" fill="currentColor"/></svg>
+      <span>Grimoire Config</span>
+    </button>
+  </div>
+</header>
+
+<!-- ================================================================
+     SWORD NAVIGATION (four original blades)
+     ================================================================ -->
+<nav class="sword-nav" role="tablist" aria-label="Sections">
+
+  <!-- 1. GRUDGECLEAVER: massive slab blade split by a crimson anti-magic fracture -->
+  <button class="sword-tab" role="tab" type="button" id="tab-command" data-view="command" aria-controls="view-command" aria-selected="true">
+    <img class="art-img sword-img" data-art="sword-command" alt="" hidden />
+    <svg class="sword" viewBox="0 0 260 70" aria-hidden="true" focusable="false">
+      <path class="aura" d="M56,13 L212,16 L256,35 L212,54 L56,57 Z" filter="url(#swAuraBlur)" />
+      <path d="M2,35 L9,28 L16,35 L9,42 Z M15,32 L48,32 L48,38 L15,38 Z" fill="#0b0b10" />
+      <path d="M46,8 L56,13 L56,57 L46,62 L50,35 Z" fill="#0b0b10" />
+      <path d="M56,13 L212,16 L256,35 L212,54 L56,57 Z" fill="#0b0b10" />
+      <path d="M66,35 L84,30 L94,36 L112,26 L124,37 L144,27 L156,38 L176,29 L190,37 L206,31 L238,35 L206,39 L190,43 L176,36 L156,46 L144,35 L124,46 L112,33 L94,43 L84,37 Z" fill="#e6192e" />
+      <path d="M100,31 L104,22 M134,40 L138,50 M166,31 L170,23 M198,40 L202,47" stroke="#e6192e" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <span class="sword-label"><strong>Grudgecleaver</strong><em>Command Center</em></span>
+  </button>
+
+  <!-- 2. HOLLOWTHORN: long clipped-point slab, three crimson diamonds and a spine line -->
+  <button class="sword-tab" role="tab" type="button" id="tab-debts" data-view="debts" aria-controls="view-debts" aria-selected="false">
+    <img class="art-img sword-img" data-art="sword-debts" alt="" hidden />
+    <svg class="sword" viewBox="0 0 260 70" aria-hidden="true" focusable="false">
+      <path class="aura" d="M58,21 L234,21 L256,35 L242,49 L58,49 Z" filter="url(#swAuraBlur)" />
+      <circle cx="9" cy="35" r="5.5" fill="none" stroke="#0b0b10" stroke-width="3" />
+      <path d="M14,32 L50,32 L50,38 L14,38 Z" fill="#0b0b10" />
+      <path d="M50,8 Q57,35 50,62 L58,62 Q63,35 58,8 Z" fill="#0b0b10" />
+      <path d="M58,21 L234,21 L256,35 L242,49 L58,49 Z" fill="#0b0b10" />
+      <path d="M74,27 L80,35 L74,43 L68,35 Z M92,27 L98,35 L92,43 L86,35 Z M110,27 L116,35 L110,43 L104,35 Z" fill="#e6192e" />
+      <path d="M124,35 L226,35" stroke="#e6192e" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M222,30 L232,35 L222,40 Z" fill="#e6192e" />
+    </svg>
+    <span class="sword-label"><strong>Hollowthorn</strong><em>Debts / Devils</em></span>
+  </button>
+
+  <!-- 3. RUINFANG: curved blade, saw-notched spine, crimson chevron fuller -->
+  <button class="sword-tab" role="tab" type="button" id="tab-budget" data-view="budget" aria-controls="view-budget" aria-selected="false">
+    <img class="art-img sword-img" data-art="sword-budget" alt="" hidden />
+    <svg class="sword" viewBox="0 0 260 70" aria-hidden="true" focusable="false">
+      <path class="aura" d="M66,30 L84,28 L90,21 L98,27 L114,25 L120,17 L128,24 L146,21 L152,12 L160,20 L178,16 L184,7 L192,15 L210,10 L218,2 L224,11 L256,8 Q240,34 208,46 Q170,58 120,54 Q88,52 66,48 Z" filter="url(#swAuraBlur)" />
+      <path d="M2,40 L12,34 L12,46 Z M11,36 L52,37 L52,45 L11,44 Z" fill="#0b0b10" />
+      <path d="M52,22 L60,28 L66,20 L66,56 L60,50 L52,56 Z" fill="#0b0b10" />
+      <path d="M66,30 L84,28 L90,21 L98,27 L114,25 L120,17 L128,24 L146,21 L152,12 L160,20 L178,16 L184,7 L192,15 L210,10 L218,2 L224,11 L256,8 Q240,34 208,46 Q170,58 120,54 Q88,52 66,48 Z" fill="#0b0b10" />
+      <path d="M78,40 Q140,44 214,28" fill="none" stroke="#e6192e" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M96,35 L104,40 L96,45 M126,35 L134,41 L126,46 M156,33 L164,38 L156,44 M186,28 L194,33 L186,39" fill="none" stroke="#e6192e" stroke-width="2.4" stroke-linejoin="miter" />
+    </svg>
+    <span class="sword-label"><strong>Ruinfang</strong><em>Monthly Budget</em></span>
+  </button>
+
+  <!-- 4. NULLWHISPER: black katana with a crimson tempered wave -->
+  <button class="sword-tab" role="tab" type="button" id="tab-bills" data-view="bills" aria-controls="view-bills" aria-selected="false">
+    <img class="art-img sword-img" data-art="sword-bills" alt="" hidden />
+    <svg class="sword" viewBox="0 0 260 70" aria-hidden="true" focusable="false">
+      <path class="aura" d="M82,29 Q170,27 256,14 Q250,24 240,27 Q170,39 82,41 Z" filter="url(#swAuraBlur)" />
+      <rect x="4" y="30" width="62" height="10" rx="2" fill="#0b0b10" />
+      <path d="M14,30 L20,40 M26,30 L32,40 M38,30 L44,40 M50,30 L56,40" stroke="#e6192e" stroke-width="1.6" />
+      <rect x="66" y="21" width="8" height="28" rx="3" fill="#0b0b10" />
+      <rect x="74" y="29" width="8" height="12" fill="#0b0b10" />
+      <path d="M82,29 Q170,27 256,14 Q250,24 240,27 Q170,39 82,41 Z" fill="#0b0b10" />
+      <path d="M88,37.5 C100,35 108,38.5 120,36.4 C132,34.4 140,37.6 152,35.4 C164,33.4 172,36 186,33 C198,30.6 208,32.4 222,29 C232,26.8 240,26.4 248,22" fill="none" stroke="#e6192e" stroke-width="2.6" stroke-linecap="round" />
+    </svg>
+    <span class="sword-label"><strong>Nullwhisper</strong><em>Recurring Bills</em></span>
+  </button>
+</nav>
+
+<div class="banner" id="configBanner" hidden>
+  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 21h20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <p><strong>Local mode.</strong> Your data is saved in this browser only. Open <button type="button" class="link-btn" data-open="config">Grimoire Config</button> to link your Google Sheet.</p>
+</div>
+
+<main class="views">
+
+  <!-- ================================================================
+       COMMAND CENTER
+       ================================================================ -->
+  <section class="view" id="view-command" role="tabpanel" aria-labelledby="tab-command">
+    <div class="cc-grid">
+
+      <article class="card reserve-card">
+        <header class="card-head">
+          <div>
+            <p class="kicker">Cash-Flow Command Center</p>
+            <h2>Anti-Magic Reserve</h2>
+          </div>
+          <label class="income-field">
+            <span>Monthly Income</span>
+            <span class="money-input lg">
+              <span class="cur">$</span>
+              <input id="incomeInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" aria-label="Monthly income" />
+            </span>
+          </label>
+        </header>
+
+        <div class="seg" role="radiogroup" aria-label="Variable spending mode" id="modeToggle">
+          <button type="button" role="radio" data-mode="planned">Planned</button>
+          <button type="button" role="radio" data-mode="pace">Pace</button>
+          <button type="button" role="radio" data-mode="actual">Spent so far</button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+
+        <div class="equation" id="equation"></div>
+        <div class="attack" id="attackMeter"></div>
+      </article>
+
+      <article class="card quick-card">
+        <header class="card-head">
+          <div>
+            <p class="kicker">Fast strike</p>
+            <h2>Quick-Log Expense</h2>
+          </div>
+        </header>
+        <form id="quickLogForm" class="quick-log" autocomplete="off">
+          <label class="sr-only" for="qlCategory">Category</label>
+          <select id="qlCategory" aria-label="Category"></select>
+          <span class="money-input">
+            <span class="cur">+$</span>
+            <input id="qlAmount" type="number" inputmode="decimal" step="0.01" placeholder="45" aria-label="Amount" />
+          </span>
+          <button class="btn btn-crimson" type="submit">+ Log</button>
+        </form>
+        <div class="chip-row" id="qlChips"></div>
+        <div class="mascot-slot" data-slot="command"></div>
+      </article>
+
+      <article class="card boost-card">
+        <header class="card-head">
+          <div>
+            <p class="kicker">Underspend becomes damage</p>
+            <h2>Attack Power Boost</h2>
+          </div>
+        </header>
+        <div id="boostList" class="boost-list"></div>
+      </article>
+
+      <article class="card target-card">
+        <header class="card-head">
+          <div>
+            <p class="kicker">Locked on</p>
+            <h2>Current Target</h2>
+          </div>
+        </header>
+        <div id="targetPanel"></div>
+      </article>
+
+      <article class="card contracts-mini">
+        <header class="card-head">
+          <div>
+            <p class="kicker">This month</p>
+            <h2>Contract Status</h2>
+          </div>
+        </header>
+        <div id="contractsMini"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       DEBTS / DEVILS
+       ================================================================ -->
+  <section class="view" id="view-debts" role="tabpanel" aria-labelledby="tab-debts" hidden>
+    <div class="view-head">
+      <div>
+        <p class="kicker">Debt Destroyer</p>
+        <h2>Devil Bounties</h2>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Payoff strategy" id="strategyToggle">
+        <button type="button" role="radio" data-strategy="avalanche">Avalanche <small>highest APR</small></button>
+        <button type="button" role="radio" data-strategy="snowball">Snowball <small>lowest balance</small></button>
+      </div>
+    </div>
+
+    <div class="stats-row" id="debtStats"></div>
+
+    <div class="split">
+      <article class="card form-card">
+        <header class="card-head">
+          <div>
+            <p class="kicker" id="debtFormKicker">Post a new bounty</p>
+            <h2 id="debtFormTitle">Summon a Devil</h2>
+          </div>
+        </header>
+        <form id="debtForm" class="form-grid" autocomplete="off">
+          <input type="hidden" id="debtId" />
+          <label class="span-2">Name
+            <input id="debtName" type="text" maxlength="60" placeholder="Visa Card" required />
+          </label>
+          <label>Current Balance
+            <span class="money-input"><span class="cur">$</span><input id="debtBalance" type="number" step="0.01" min="0" inputmode="decimal" required /></span>
+          </label>
+          <label>Starting Balance
+            <span class="money-input"><span class="cur">$</span><input id="debtStart" type="number" step="0.01" min="0" inputmode="decimal" placeholder="same as current" /></span>
+          </label>
+          <label>APR %
+            <span class="money-input"><input id="debtApr" type="number" step="0.01" min="0" max="100" inputmode="decimal" required /><span class="cur">%</span></span>
+          </label>
+          <label>Minimum Payment
+            <span class="money-input"><span class="cur">$</span><input id="debtMin" type="number" step="0.01" min="0" inputmode="decimal" required /></span>
+          </label>
+          <div class="form-actions span-2">
+            <button class="btn btn-crimson" type="submit" id="debtSubmit">Post Bounty</button>
+            <button class="btn btn-ghost" type="button" id="debtCancel" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </article>
+      <div class="mascot-slot" data-slot="debts"></div>
+    </div>
+
+    <div class="bounty-grid" id="bountyGrid"></div>
+  </section>
+
+  <!-- ================================================================
+       MONTHLY BUDGET
+       ================================================================ -->
+  <section class="view" id="view-budget" role="tabpanel" aria-labelledby="tab-budget" hidden>
+    <div class="view-head">
+      <div>
+        <p class="kicker">Expected vs. Actual</p>
+        <h2>Monthly Budget</h2>
+      </div>
+      <p class="hint" id="lastResetHint"></p>
+    </div>
+    <div class="stats-row" id="budgetStats"></div>
+    <div class="split split-wide">
+      <div class="category-list" id="categoryList"></div>
+      <aside class="side-stack">
+        <div class="mascot-slot" data-slot="budget"></div>
+        <article class="card form-card">
+          <header class="card-head"><div><p class="kicker">Custom</p><h2>Add Category</h2></div></header>
+          <form id="categoryForm" class="form-grid" autocomplete="off">
+            <label class="span-2">Category Name
+              <input id="catName" type="text" maxlength="50" placeholder="Coffee" required />
+            </label>
+            <label class="span-2">Expected per Month
+              <span class="money-input"><span class="cur">$</span><input id="catExpected" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" /></span>
+            </label>
+            <div class="form-actions span-2"><button class="btn btn-crimson" type="submit">Add Category</button></div>
+          </form>
+        </article>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       RECURRING BILLS
+       ================================================================ -->
+  <section class="view" id="view-bills" role="tabpanel" aria-labelledby="tab-bills" hidden>
+    <div class="view-head">
+      <div>
+        <p class="kicker">Recurring Bills</p>
+        <h2>Active Contracts</h2>
+      </div>
+    </div>
+    <div class="stats-row" id="billStats"></div>
+    <div class="split split-wide">
+      <div class="bill-list" id="billList"></div>
+      <aside class="side-stack">
+        <div class="mascot-slot" data-slot="bills"></div>
+        <article class="card form-card">
+          <header class="card-head"><div><p class="kicker">Bind a new</p><h2>Contract</h2></div></header>
+          <form id="billForm" class="form-grid" autocomplete="off">
+            <label class="span-2">Bill Name
+              <input id="billName" type="text" maxlength="60" placeholder="Phone" required />
+            </label>
+            <label>Amount
+              <span class="money-input"><span class="cur">$</span><input id="billAmount" type="number" step="0.01" min="0" inputmode="decimal" required /></span>
+            </label>
+            <label>Due Day
+              <input id="billDue" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="1-31" required />
+            </label>
+            <div class="form-actions span-2"><button class="btn btn-crimson" type="submit">Bind Contract</button></div>
+          </form>
+        </article>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- ================================================================
+     MASCOT: Nibbs, an original chibi devil perched on a coin stack.
+     JS moves this dock into the active view's .mascot-slot.
+     ================================================================ -->
+<div class="mascot-dock" id="mascotDock">
+  <div class="bubble" id="mascotBubble" role="status" aria-live="polite">
+    <span class="bubble-name">NIBBS</span>
+    <p id="mascotLine">Feed me numbers. Income first, then we hunt.</p>
+  </div>
+  <button class="mascot-btn" id="mascotBtn" type="button" aria-label="Poke Nibbs for another comment">
+    <img class="art-img mascot-img" id="mascotImg" alt="" hidden />
+    <svg class="mascot" id="mascot" data-mood="neutral" viewBox="0 0 200 215" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="mFace" cx=".45" cy=".4" r=".7">
+          <stop offset="0" stop-color="#2c2c38" />
+          <stop offset=".7" stop-color="#16161e" />
+          <stop offset="1" stop-color="#0b0b10" />
+        </radialGradient>
+        <linearGradient id="mHair" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset="1" stop-color="#c9c9d8" />
+        </linearGradient>
+        <radialGradient id="mIris" cx=".5" cy=".35" r=".7">
+          <stop offset="0" stop-color="#ff6b78" />
+          <stop offset=".55" stop-color="#e6192e" />
+          <stop offset="1" stop-color="#5a020b" />
+        </radialGradient>
+        <linearGradient id="mHorn" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#1b1b24" />
+          <stop offset=".6" stop-color="#3a3a48" />
+          <stop offset="1" stop-color="#e6192e" />
+        </linearGradient>
+        <linearGradient id="mWing" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1e1e28" />
+          <stop offset="1" stop-color="#0b0b10" />
+        </linearGradient>
+        <linearGradient id="mCoin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fbe3a0" />
+          <stop offset=".5" stop-color="#d4af37" />
+          <stop offset="1" stop-color="#8a6714" />
+        </linearGradient>
+        <clipPath id="mSmugL"><path d="M70,86 Q82,80 94,86 Q82,100 70,86 Z" /></clipPath>
+        <clipPath id="mSmugR"><path d="M106,86 Q118,80 130,86 Q118,100 106,86 Z" /></clipPath>
+      </defs>
+
+      <!-- ground shadow -->
+      <ellipse class="m-shadow" cx="100" cy="205" rx="40" ry="5" fill="#e6192e" opacity=".35" />
+
+      <!-- tail -->
+      <path class="m-tail" d="M118,166 C146,172 166,156 160,134 C157,122 166,112 176,116" fill="none" stroke="#14141c" stroke-width="5" stroke-linecap="round" />
+      <path class="m-tail-tip" d="M176,104 L188,116 L176,124 L170,114 Z" fill="#e6192e" stroke="#5a020b" stroke-width="1" />
+
+      <!-- tattered bat wings (bigger, ragged) -->
+      <g class="m-wing m-wing-l">
+        <path d="M80,120 C58,96 34,84 6,86 L22,98 L2,106 L24,114 L8,128 L32,126 L20,144 L46,136 L44,156 L62,140 L78,144 Z" fill="url(#mWing)" stroke="#e6192e" stroke-width="1.4" stroke-linejoin="miter" />
+        <path d="M78,122 L22,98 M76,128 L24,114 M76,134 L32,126 M76,140 L46,136" stroke="#2c2c38" stroke-width="1.6" />
+        <path d="M70,124 C56,114 42,108 28,106 L40,118 L30,124 L50,128 L46,138 L64,134 Z" fill="#e6192e" opacity=".3" />
+        <path d="M40,104 L46,110 L38,112 Z M56,128 L60,134 L52,134 Z" fill="#050507" />
+      </g>
+      <g class="m-wing m-wing-r">
+        <path d="M120,120 C142,96 166,84 194,86 L178,98 L198,106 L176,114 L192,128 L168,126 L180,144 L154,136 L156,156 L138,140 L122,144 Z" fill="url(#mWing)" stroke="#e6192e" stroke-width="1.4" stroke-linejoin="miter" />
+        <path d="M122,122 L178,98 M124,128 L176,114 M124,134 L168,126 M124,140 L154,136" stroke="#2c2c38" stroke-width="1.6" />
+        <path d="M130,124 C144,114 158,108 172,106 L160,118 L170,124 L150,128 L154,138 L136,134 Z" fill="#e6192e" opacity=".3" />
+        <path d="M160,104 L154,110 L162,112 Z M144,128 L140,134 L148,134 Z" fill="#050507" />
+      </g>
+
+      <!-- legs dangling over the coins, with talons -->
+      <path d="M86,164 L84,182 Q84,188 90,188 L96,188 L95,166 Z" fill="#0f0f15" />
+      <path d="M114,164 L116,182 Q116,188 110,188 L104,188 L105,166 Z" fill="#0f0f15" />
+      <path d="M84,186 L79,192 L86,189 M89,188 L87,194 L92,189 M116,186 L121,192 L114,189 M111,188 L113,194 L108,189" fill="#e8e8f2" stroke="#e8e8f2" stroke-width="1.2" stroke-linejoin="miter" />
+
+      <!-- body -->
+      <path d="M76,126 C72,150 78,172 100,174 C122,172 128,150 124,126 Z" fill="#0f0f15" stroke="#26262f" stroke-width="1" />
+      <path d="M86,134 L100,162 L114,134" fill="none" stroke="#e6192e" stroke-width="1.6" opacity=".75" />
+      <path d="M90,128 Q100,140 110,128" fill="none" stroke="#e6192e" stroke-width="1.4" />
+      <circle cx="100" cy="146" r="7" fill="url(#mCoin)" stroke="#6e5310" />
+      <path d="M100,141 L103,146 L100,151 L97,146 Z" fill="#e6192e" />
+
+      <!-- clawed arms, flared out -->
+      <path class="m-arm-l" d="M80,132 Q62,144 64,160" fill="none" stroke="#0f0f15" stroke-width="7" stroke-linecap="round" />
+      <path class="m-arm-r" d="M120,132 Q138,144 136,160" fill="none" stroke="#0f0f15" stroke-width="7" stroke-linecap="round" />
+      <path d="M60,160 L56,170 L62,164 L63,172 L66,163 L70,169 L68,159 Z M140,160 L144,170 L138,164 L137,172 L134,163 L130,169 L132,159 Z" fill="#e8e8f2" />
+
+      <!-- head group -->
+      <g class="m-head">
+        <!-- swept-back pointed ears -->
+        <path d="M58,84 L28,62 L46,80 L32,80 L58,98 Z" fill="#111118" stroke="#26262f" />
+        <path d="M142,84 L172,62 L154,80 L168,80 L142,98 Z" fill="#111118" stroke="#26262f" />
+        <path d="M54,86 L38,72 L54,92 Z M146,86 L162,72 L146,92 Z" fill="#e6192e" opacity=".55" />
+
+        <!-- angular face with a sharp jaw -->
+        <path d="M56,80 C56,52 76,38 100,38 C124,38 144,52 144,80 L138,102 L118,120 L100,126 L82,120 L62,102 Z" fill="url(#mFace)" stroke="#26262f" stroke-width="1.2" stroke-linejoin="miter" />
+
+        <!-- crimson war-marks under the eyes -->
+        <path d="M64,100 L78,98 L66,110 Z M136,100 L122,98 L134,110 Z" fill="#e6192e" />
+        <path d="M70,104 L60,116 M130,104 L140,116" stroke="#e6192e" stroke-width="1.4" stroke-linecap="round" />
+
+        <!-- wild, jagged white hair -->
+        <path d="M52,84 L34,70 L54,68 L36,48 L62,54 L52,26 L76,44 L80,10 L96,38 L110,6 L114,40 L134,18 L130,48 L158,34 L144,62 L168,62 L148,84 C140,62 124,52 100,52 C78,52 60,62 52,84 Z"
+              fill="url(#mHair)" stroke="#8f8fa3" stroke-width="1" stroke-linejoin="miter" />
+        <path d="M66,58 L76,80 L82,58 Z M90,54 L96,76 L104,54 Z M112,56 L122,78 L128,56 Z" fill="url(#mHair)" stroke="#8f8fa3" stroke-width=".8" />
+        <path d="M80,10 L86,30 M110,6 L108,28 M52,26 L62,42" stroke="#c9c9d8" stroke-width="1" />
+
+        <!-- sharper upright horns -->
+        <path d="M70,50 C60,36 58,20 62,2 C70,18 78,32 84,46 Z" fill="url(#mHorn)" stroke="#050507" stroke-width=".8" />
+        <path d="M130,50 C140,36 142,20 138,2 C130,18 122,32 116,46 Z" fill="url(#mHorn)" stroke="#050507" stroke-width=".8" />
+        <path d="M64,30 L72,28 M66,40 L76,37 M136,30 L128,28 M134,40 L124,37" stroke="#4a4a58" stroke-width="1.2" />
+
+        <!-- ===== BROWS (heavy, angled) ===== -->
+        <g class="expr m-neutral m-smirk m-hyped m-party" fill="#f4f4f8">
+          <path d="M66,72 L94,82 L92,86 L68,78 Z" /><path d="M134,72 L106,82 L108,86 L132,78 Z" />
+        </g>
+        <g class="expr m-worried m-panic" fill="#f4f4f8">
+          <path d="M68,80 L92,70 L93,74 L70,84 Z" /><path d="M132,80 L108,70 L107,74 L130,84 Z" />
+        </g>
+
+        <!-- ===== EYES ===== -->
+        <!-- glowing slanted slits: neutral / hyped / worried -->
+        <g class="expr m-neutral m-hyped m-worried eyes-blink m-eyes-glow">
+          <path d="M68,86 L94,92 L90,100 L72,96 Z" fill="#e6192e" />
+          <path d="M132,86 L106,92 L110,100 L128,96 Z" fill="#e6192e" />
+          <path d="M80,88.5 L83,90 L82,98 L79,97 Z M120,88.5 L117,90 L118,98 L121,97 Z" fill="#0b0b10" />
+        </g>
+        <!-- narrowed menace: smirk -->
+        <g class="expr m-smirk m-eyes-glow">
+          <path d="M68,90 L94,94 L90,98 L72,96 Z" fill="#e6192e" />
+          <path d="M132,90 L106,94 L110,98 L128,96 Z" fill="#e6192e" />
+          <path d="M81,92 L83,93 L82.5,97 L80.5,96.5 Z M119,92 L117,93 L117.5,97 L119.5,96.5 Z" fill="#0b0b10" />
+        </g>
+        <!-- crazed, blazing: party -->
+        <g class="expr m-party m-eyes-glow">
+          <path d="M66,84 L96,90 L90,102 L70,98 Z" fill="#ff3b4e" />
+          <path d="M134,84 L104,90 L110,102 L130,98 Z" fill="#ff3b4e" />
+          <circle cx="82" cy="93" r="2" fill="#fff" /><circle cx="118" cy="93" r="2" fill="#fff" />
+        </g>
+        <!-- panic: blown-open eyes, pinprick pupils -->
+        <g class="expr m-panic">
+          <path d="M68,82 L94,88 L92,102 L70,98 Z" fill="#fafaff" stroke="#e6192e" stroke-width="1.2" />
+          <path d="M132,82 L106,88 L108,102 L130,98 Z" fill="#fafaff" stroke="#e6192e" stroke-width="1.2" />
+          <circle cx="82" cy="93" r="2.6" fill="#e6192e" class="m-pupil" />
+          <circle cx="118" cy="93" r="2.6" fill="#e6192e" class="m-pupil" />
+        </g>
+
+        <!-- ===== MOUTHS (fanged) ===== -->
+        <!-- wide shark grin: hyped / party -->
+        <g class="expr m-hyped m-party">
+          <path d="M78,106 Q100,128 122,106 Q100,114 78,106 Z" fill="#2a0308" stroke="#f4f4f8" stroke-width="1.2" />
+          <path d="M80,107 L84,113 L88,108.8 L92,115 L96,110 L100,116 L104,110 L108,115 L112,108.8 L116,113 L120,107" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="miter" />
+        </g>
+        <!-- crooked fanged smirk -->
+        <g class="expr m-smirk">
+          <path d="M84,110 Q104,114 120,102 Q104,120 84,110 Z" fill="#2a0308" stroke="#f4f4f8" stroke-width="1.2" />
+          <path d="M104,111.5 L108,110.5 L106,118 Z M112,108.5 L116,106 L114,113 Z" fill="#fff" />
+        </g>
+        <!-- flat line, fangs out: neutral -->
+        <g class="expr m-neutral">
+          <path d="M88,108 L112,108" stroke="#f4f4f8" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M91,108 L95,108 L93,114 Z M105,108 L109,108 L107,114 Z" fill="#fff" />
+        </g>
+        <!-- clenched jagged teeth: worried -->
+        <g class="expr m-worried">
+          <path d="M84,104 L116,104 L114,114 L86,114 Z" fill="#f4f4f8" stroke="#0b0b10" stroke-width="1" />
+          <path d="M84,109 L88,105 L92,113 L96,105 L100,113 L104,105 L108,113 L112,105 L116,109" fill="none" stroke="#0b0b10" stroke-width="1.2" stroke-linejoin="miter" />
+        </g>
+        <!-- open jagged scream: panic -->
+        <g class="expr m-panic">
+          <path d="M86,104 L114,104 L110,120 L100,124 L90,120 Z" fill="#2a0308" stroke="#f4f4f8" stroke-width="1.2" />
+          <path d="M87,104.5 L91,110 L95,104.5 M105,104.5 L109,110 L113,104.5 M92,120 L95,115 L98,122 M102,122 L105,115 L108,120" fill="#fff" stroke="#fff" stroke-width=".6" />
+        </g>
+
+        <!-- ===== EXTRAS ===== -->
+        <path class="expr m-worried m-panic sweat" d="M148,56 C143,65 143,70 148,72 C153,70 153,65 148,56 Z" fill="#8fd3ff" stroke="#3d8fc0" stroke-width=".8" />
+        <path class="expr m-panic sweat sweat-2" d="M52,52 C48,59 48,63 52,65 C56,63 56,59 52,52 Z" fill="#8fd3ff" stroke="#3d8fc0" stroke-width=".8" />
+        <g class="expr m-hyped m-party" stroke="#e6192e" stroke-width="2" stroke-linecap="round" opacity=".9">
+          <path d="M150,96 L160,92 M152,104 L162,104 M50,96 L40,92 M48,104 L38,104" />
+        </g>
+      </g>
+
+      <!-- crimson sparks + black embers (replace the old sparkles) -->
+      <g class="expr m-hyped m-party sparkles">
+        <path d="M26,48 L30,58 L40,62 L30,66 L26,76 L22,66 L12,62 L22,58 Z" fill="#e6192e" />
+        <path d="M172,34 L174.5,41 L181,43.5 L174.5,46 L172,53 L169.5,46 L163,43.5 L169.5,41 Z" fill="#ff3b4e" />
+        <path d="M180,80 L182,85 L187,87 L182,89 L180,94 L178,89 L173,87 L178,85 Z" fill="#0b0b10" stroke="#e6192e" stroke-width=".6" />
+      </g>
+      <g class="m-embers" fill="#0b0b10">
+        <path d="M20,30 l5,-2 l-1,5 z" /><path d="M176,22 l6,1 l-3,4 z" /><path d="M10,120 l4,-3 l1,5 z" /><path d="M188,120 l5,2 l-4,3 z" /><path d="M150,10 l4,0 l-2,4 z" /><path d="M44,6 l4,2 l-4,2 z" />
+      </g>
+
+      <!-- confetti -->
+      <g class="expr m-party confetti">
+        <rect x="24" y="20" width="6" height="3" fill="#e6192e" transform="rotate(25 27 21)" />
+        <rect x="160" y="18" width="6" height="3" fill="#d4af37" transform="rotate(-30 163 19)" />
+        <rect x="40" y="6" width="5" height="3" fill="#ffffff" transform="rotate(60 42 7)" />
+        <rect x="140" y="4" width="5" height="3" fill="#e6192e" transform="rotate(-10 142 5)" />
+        <rect x="186" y="60" width="5" height="3" fill="#ffffff" transform="rotate(40 188 61)" />
+        <rect x="8" y="90" width="5" height="3" fill="#d4af37" transform="rotate(-50 10 91)" />
+      </g>
+    </svg>
+  </button>
+</div>
+
+<!-- ================================================================
+     MODALS
+     ================================================================ -->
+<div class="modal" id="configModal" role="dialog" aria-modal="true" aria-labelledby="configTitle" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card card">
+    <header class="card-head">
+      <div>
+        <p class="kicker">Stored only in this browser</p>
+        <h2 id="configTitle">Grimoire Config</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <form id="configForm" class="form-grid" autocomplete="off">
+      <label class="span-2">Apps Script Web App URL
+        <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" required spellcheck="false" />
+      </label>
+      <label class="span-2">Secret Token
+        <span class="money-input">
+          <input id="cfgToken" type="password" placeholder="paste the token from setup()" required spellcheck="false" autocomplete="off" />
+          <button type="button" class="inline-btn" id="cfgShow">Show</button>
+        </span>
+      </label>
+      <p class="hint span-2">Neither value is ever written into the code or the repository. They live in this browser's localStorage and are sent only to your own Apps Script.</p>
+      <p class="cfg-result span-2" id="cfgResult" role="status" aria-live="polite"></p>
+      <div class="form-actions span-2">
+        <button class="btn btn-crimson" type="submit">Save &amp; Sync</button>
+        <button class="btn btn-ghost" type="button" id="cfgTest">Test Connection</button>
+        <button class="btn btn-danger-ghost" type="button" id="cfgClear">Forget Config</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetTitle" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card card danger">
+    <header class="card-head">
+      <div>
+        <p class="kicker">Safety seal</p>
+        <h2 id="resetTitle">New Month Reset</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="reset-body">
+      <p>This will:</p>
+      <ul>
+        <li>Set every category's <strong>Actual</strong> spending to <strong>$0</strong></li>
+        <li>Uncheck <strong>Paid This Month</strong> on every recurring bill</li>
+      </ul>
+      <p>It keeps your Expected budgets, your bills, your income, and every debt balance.</p>
+      <label>Type <code>RESET</code> to break the seal
+        <input id="resetConfirmInput" type="text" autocomplete="off" spellcheck="false" />
+      </label>
+      <div class="form-actions">
+        <button class="btn btn-crimson" type="button" id="resetConfirmBtn" disabled>Reset the Month</button>
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card card">
+    <header class="card-head"><div><p class="kicker">Confirm</p><h2 id="confirmTitle">Are you sure?</h2></div></header>
+    <p id="confirmText" class="confirm-text"></p>
+    <div class="form-actions">
+      <button class="btn btn-crimson" type="button" id="confirmYes">Do it</button>
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<footer class="foot">
+  <p>Anti-Magic Ledger · data lives in your own Google Sheet · <button type="button" class="link-btn" data-open="config">Grimoire Config</button></p>
+</footer>
+
+<script src="art-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
