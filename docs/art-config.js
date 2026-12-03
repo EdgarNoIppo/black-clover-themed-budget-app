@@ -19,10 +19,10 @@ window.ART_CONFIG = {
 
   // Sword nav tabs. Blade pointing RIGHT, hilt on the LEFT.
   swords: {
-    command: 'assets/swords/command.png', // Command Center
-    debts: 'assets/swords/debts.png',     // Debts / Devils
-    budget: 'assets/swords/budget.png',   // Monthly Budget
-    bills: 'assets/swords/bills.png'      // Recurring Bills
+    command: 'assets/swords/command-broad-blade.svg', // Command Center
+    debts: 'assets/swords/debts-thin-blade.svg',     // Debts / Devils
+    budget: 'assets/swords/budget-flat-blade.svg',   // Monthly Budget
+    bills: 'assets/swords/bills-katana.svg'      // Recurring Bills
   },
 
   // Mascot. "default" is used for any mood that has no picture of its own.
