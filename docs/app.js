@@ -107,7 +107,9 @@
           balance,
           startBalance: Math.max(balance, round2(d.startBalance)),
           apr: clamp(round2(d.apr), 0, 100),
-          minPayment: Math.max(0, round2(d.minPayment))
+          minPayment: Math.max(0, round2(d.minPayment)),
+          dueDay: clamp(parseInt(d.dueDay, 10) || 0, 0, 31),
+          paid: d.paid === true || String(d.paid).toUpperCase() === 'TRUE'
         };
       }),
       budget: (Array.isArray(s.budget) ? s.budget : []).map((c) => ({
@@ -296,7 +298,9 @@
           balance,
           startBalance: Math.max(balance, round2(d.startBalance)),
           apr: clamp(round2(d.apr), 0, 100),
-          minPayment: Math.max(0, round2(d.minPayment))
+          minPayment: Math.max(0, round2(d.minPayment)),
+          dueDay: clamp(parseInt(d.dueDay, 10) || 0, 0, 31),
+          paid: i >= 0 ? state.debts[i].paid : false
         };
         if (i >= 0) state.debts[i] = row; else state.debts.push(row);
         break;
@@ -306,7 +310,15 @@
         break;
       case 'payDebt': {
         const d = byId(state.debts, p.id);
-        if (d) d.balance = Math.max(0, round2(d.balance - p.amount));
+        if (d) {
+          d.balance = Math.max(0, round2(d.balance - p.amount));
+          d.paid = true;
+        }
+        break;
+      }
+      case 'toggleDebtPaid': {
+        const d = byId(state.debts, p.id);
+        if (d) d.paid = !!p.paid;
         break;
       }
       case 'upsertCategory': {
@@ -346,6 +358,7 @@
       case 'newMonthReset':
         state.budget.forEach((c) => { c.actual = 0; });
         state.bills.forEach((b) => { b.paid = false; });
+        state.debts.forEach((d) => { d.paid = false; });
         state.lastReset = new Date().toISOString().slice(0, 10);
         break;
       default:
@@ -367,6 +380,20 @@
   }
 
   /* ---------------------------------------------------------------
+     CONTRACTS: recurring bills + every debt minimum, in one list.
+     Debt minimums come from the Debts tab, so they are listed here
+     but only counted once in the cash-flow math.
+     --------------------------------------------------------------- */
+  function contracts() {
+    const bills = state.bills.map((b) => ({ kind: 'bill', id: b.id, name: b.name, amount: b.amount, dueDay: b.dueDay, paid: b.paid }));
+    const mins = state.debts
+      .filter((d) => d.balance > EPS && d.minPayment > 0)
+      .map((d) => ({ kind: 'debt', id: d.id, name: d.name, amount: round2(Math.min(d.minPayment, d.balance)), dueDay: d.dueDay, paid: d.paid }));
+    return bills.concat(mins);
+  }
+  const dueSort = (a, b) => (a.paid - b.paid) || ((a.dueDay || 99) - (b.dueDay || 99)) || a.name.localeCompare(b.name);
+
+  /* ---------------------------------------------------------------
      MATH: cash flow
      --------------------------------------------------------------- */
   function metrics(mode = ui.mode) {
@@ -379,6 +406,7 @@
     const variable = mode === 'planned' ? expected : mode === 'actual' ? actual : pace;
     const active = state.debts.filter((d) => d.balance > EPS);
     const minimums = sum(active, (d) => Math.min(d.minPayment, d.balance));
+    const minimumsPaid = sum(active.filter((d) => d.paid), (d) => Math.min(d.minPayment, d.balance));
     const extra = round2(income - billsTotal - variable - minimums);
     const plannedExtra = round2(income - billsTotal - expected - minimums);
     const underspend = sum(state.budget, (c) => Math.max(0, c.expected - c.actual));
@@ -387,7 +415,7 @@
     const hotCats = state.budget
       .filter((c) => c.expected > 0 && c.actual <= c.expected && c.actual / c.expected >= 0.85)
       .sort((a, b) => b.actual / b.expected - a.actual / a.expected);
-    return { income, billsTotal, billsPaid, expected, actual, pace, variable, minimums, extra, plannedExtra, underspend, overspend, overCats, hotCats, active };
+    return { income, billsTotal, billsPaid, minimumsPaid, expected, actual, pace, variable, minimums, extra, plannedExtra, underspend, overspend, overCats, hotCats, active };
   }
 
   /* ---------------------------------------------------------------
@@ -627,17 +655,19 @@
     }
 
     // contracts mini
-    const unpaid = state.bills.filter((b) => !b.paid);
+    const all = contracts();
+    const unpaid = all.filter((b) => !b.paid);
     const today = new Date().getDate();
-    const upcoming = [...unpaid].sort((a, b) => a.dueDay - b.dueDay).slice(0, 4);
-    $('#contractsMini').innerHTML = state.bills.length ? `
+    const upcoming = [...unpaid].sort(dueSort).slice(0, 4);
+    const owed = (m.billsTotal + m.minimums) - (m.billsPaid + m.minimumsPaid);
+    $('#contractsMini').innerHTML = all.length ? `
       <dl class="kv">
-        <dt>Paid</dt><dd>${state.bills.length - unpaid.length} / ${state.bills.length}</dd>
-        <dt>Still owed</dt><dd class="${unpaid.length ? 'goldtxt' : 'pos'}">${fmt(m.billsTotal - m.billsPaid)}</dd>
+        <dt>Paid</dt><dd>${all.length - unpaid.length} / ${all.length}</dd>
+        <dt>Still owed</dt><dd class="${unpaid.length ? 'goldtxt' : 'pos'}">${fmt(owed)}</dd>
       </dl>
       <ul class="mini-list">${upcoming.map((b) => {
-        const cls = b.dueDay < today ? 'overdue' : b.dueDay - today <= 3 ? 'due-soon' : '';
-        return `<li class="${cls}"><span>${esc(b.name)}</span><span>${ordinal(b.dueDay)}</span></li>`;
+        const cls = !b.dueDay ? '' : b.dueDay < today ? 'overdue' : b.dueDay - today <= 3 ? 'due-soon' : '';
+        return `<li class="${cls}"><span>${esc(b.name)}${b.kind === 'debt' ? ' <small class="muted">min</small>' : ''}</span><span>${b.dueDay ? ordinal(b.dueDay) : '—'}</span></li>`;
       }).join('') || '<li><span>All contracts paid.</span></li>'}</ul>`
       : '<p class="empty">No recurring bills yet.</p>';
   }
@@ -688,7 +718,7 @@
         </div>
         <div class="am-bar" role="img" aria-label="${pct.toFixed(0)} percent paid off"><div class="fill" style="width:${pct}%"></div><span class="pct">${pct.toFixed(1)}% purged</span></div>
         <dl class="kv">
-          <dt>Minimum</dt><dd>${fmt(d.minPayment)}</dd>
+          <dt>Minimum</dt><dd>${fmt(d.minPayment)}${!dead && d.minPayment > 0 ? `<br><small class="${d.paid ? 'pos' : 'muted'}">${d.dueDay ? 'due the ' + ordinal(d.dueDay) : 'no due day'} · ${d.paid ? 'paid' : 'unpaid'}</small>` : ''}</dd>
           <dt>Est. payoff</dt><dd>${dead ? 'Done' : p && p.month ? monthLabel(p.month) : 'Never at this pace'}</dd>
           <dt>Interest left</dt><dd>${dead ? fmt(0) : p ? fmt(p.interest) : '—'}</dd>
         </dl>
@@ -747,32 +777,53 @@
     const today = new Date();
     const day = today.getDate();
     const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-    const paidCount = state.bills.filter((b) => b.paid).length;
+    const all = contracts();
+    const paidCount = all.filter((b) => b.paid).length;
+    const total = m.billsTotal + m.minimums;
+    const paidTotal = m.billsPaid + m.minimumsPaid;
+    const minCount = all.length - state.bills.length;
     $('#billStats').innerHTML = `
-      <div class="stat"><span class="lbl">Monthly Contracts</span><strong>${fmt(m.billsTotal)}</strong><small>${state.bills.length} active</small></div>
-      <div class="stat emerald"><span class="lbl">Paid This Month</span><strong>${fmt(m.billsPaid)}</strong><small>${paidCount} of ${state.bills.length}</small></div>
-      <div class="stat crimson"><span class="lbl">Still Owed</span><strong>${fmt(m.billsTotal - m.billsPaid)}</strong><small>${state.bills.length - paidCount} unpaid</small></div>`;
+      <div class="stat"><span class="lbl">Monthly Contracts</span><strong>${fmt(total)}</strong><small>${fmt(m.billsTotal)} bills + ${fmt(m.minimums)} in ${minCount} devil minimum${minCount === 1 ? '' : 's'}</small></div>
+      <div class="stat emerald"><span class="lbl">Paid This Month</span><strong>${fmt(paidTotal)}</strong><small>${paidCount} of ${all.length}</small></div>
+      <div class="stat crimson"><span class="lbl">Still Owed</span><strong>${fmt(total - paidTotal)}</strong><small>${all.length - paidCount} unpaid</small></div>`;
 
-    const sorted = [...state.bills].sort((a, b) => (a.paid - b.paid) || (a.dueDay - b.dueDay) || a.name.localeCompare(b.name));
+    // manual bills that look like a copy of a debt minimum get flagged
+    const debtNames = state.debts.filter((d) => d.balance > EPS && d.minPayment > 0).map((d) => d.name.trim().toLowerCase()).filter(Boolean);
+    const looksLikeDebt = (name) => {
+      const n = name.trim().toLowerCase();
+      return debtNames.some((dn) => n === dn || n.includes(dn) || dn.includes(n));
+    };
+
+    const sorted = [...all].sort(dueSort);
     $('#billList').innerHTML = sorted.length ? sorted.map((b) => {
-      const due = Math.min(b.dueDay, dim);
-      const diff = due - day;
-      let meta = `Due the ${ordinal(b.dueDay)}`;
+      let meta;
       let cls = '';
-      if (b.paid) meta += ' · paid';
-      else if (diff < 0) { meta += ` · ${-diff} day${diff === -1 ? '' : 's'} past due`; cls = 'overdue'; }
-      else if (diff === 0) { meta += ' · due today'; cls = 'soon'; }
-      else if (diff <= 3) { meta += ` · in ${diff} day${diff === 1 ? '' : 's'}`; cls = 'soon'; }
-      else meta += ` · in ${diff} days`;
+      if (!b.dueDay) {
+        meta = 'No due day set';
+      } else {
+        const due = Math.min(b.dueDay, dim);
+        const diff = due - day;
+        meta = `Due the ${ordinal(b.dueDay)}`;
+        if (b.paid) meta += ' · paid';
+        else if (diff < 0) { meta += ` · ${-diff} day${diff === -1 ? '' : 's'} past due`; cls = 'overdue'; }
+        else if (diff === 0) { meta += ' · due today'; cls = 'soon'; }
+        else if (diff <= 3) { meta += ` · in ${diff} day${diff === 1 ? '' : 's'}`; cls = 'soon'; }
+        else meta += ` · in ${diff} days`;
+      }
       const id = esc(b.id);
-      return `<article class="card bill ${b.paid ? 'paid' : ''}" data-id="${id}">
-        <label class="seal" title="Paid This Month">
-          <input type="checkbox" data-paid="${id}" ${b.paid ? 'checked' : ''} aria-label="${esc(b.name)} paid this month" />
+      const isDebt = b.kind === 'debt';
+      const dup = !isDebt && looksLikeDebt(b.name);
+      const action = isDebt
+        ? `<button class="icon-btn gold" type="button" data-goto-debt="${id}" title="Edit on Devil Bounties" aria-label="Edit ${esc(b.name)} on Devil Bounties"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>`
+        : `<button class="icon-btn" type="button" data-del-bill="${id}" title="Delete contract" aria-label="Delete ${esc(b.name)}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>`;
+      return `<article class="card bill ${b.paid ? 'paid' : ''} ${isDebt ? 'debt-min' : ''}" data-id="${id}">
+        <label class="seal" title="${isDebt ? 'Minimum paid this month' : 'Paid This Month'}">
+          <input type="checkbox" ${isDebt ? `data-debt-paid="${id}"` : `data-paid="${id}"`} ${b.paid ? 'checked' : ''} aria-label="${esc(b.name)} paid this month" />
           <svg viewBox="0 0 30 30" aria-hidden="true"><path class="ring" d="M15 2 L26 8 L26 22 L15 28 L4 22 L4 8 Z"/><path class="mark" d="M9 15 L13.5 19.5 L21 11"/></svg>
         </label>
-        <div><div class="bill-name">${esc(b.name)}</div><div class="bill-meta ${cls}">${meta}</div></div>
+        <div><div class="bill-name">${esc(b.name)}${isDebt ? ' <span class="bill-tag">Devil minimum</span>' : ''}</div><div class="bill-meta ${cls}">${meta}</div>${dup ? '<div class="bill-meta overdue">This looks like a debt minimum, which is already listed from Devil Bounties. Delete this one so it isn\'t counted twice.</div>' : ''}</div>
         <div class="bill-amt">${fmt(b.amount)}</div>
-        <button class="icon-btn" type="button" data-del-bill="${id}" title="Delete contract" aria-label="Delete ${esc(b.name)}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        ${action}
       </article>`;
     }).join('') : '<p class="empty">No active contracts. Bind your first recurring bill on the right.</p>';
   }
@@ -978,6 +1029,11 @@
       if (b && b.paid) return speak('smirk', `${b.name} paid. One less contract hanging over us.`);
       if (b) return speak('worried', `${b.name} unchecked. That contract is still waiting.`);
     }
+    if (action === 'toggleDebtPaid') {
+      const d = state.debts.find((x) => x.id === p.id);
+      if (d && d.paid) return speak('smirk', `${d.name} minimum paid. The devil stays chained this month.`);
+      if (d) return speak('worried', `${d.name} minimum unchecked. Don't let that one slip.`);
+    }
     if (action === 'upsertBill') return speak('neutral', `New contract: ${p.bill.name}, ${fmt(p.bill.amount)} a month. I'll allow it.`);
     if (action === 'deleteBill') return speak('hyped', 'Contract torn up! More attack power for us!');
     if (action === 'deleteCategory') return speak('neutral', 'Category banished.');
@@ -1144,7 +1200,8 @@
         balance: Math.max(0, balance || 0),
         startBalance: Number.isFinite(startRaw) ? Math.max(round2(startRaw), balance || 0) : (balance || 0),
         apr: clamp(round2(parseAmount($('#debtApr').value)) || 0, 0, 100),
-        minPayment: Math.max(0, round2(parseAmount($('#debtMin').value)) || 0)
+        minPayment: Math.max(0, round2(parseAmount($('#debtMin').value)) || 0),
+        dueDay: clamp(parseInt($('#debtDue').value, 10) || 0, 0, 31)
       };
       const editing = !!$('#debtId').value;
       dispatch('upsertDebt', { debt });
@@ -1176,6 +1233,7 @@
         $('#debtStart').value = d.startBalance.toFixed(2);
         $('#debtApr').value = d.apr;
         $('#debtMin').value = d.minPayment.toFixed(2);
+        $('#debtDue').value = d.dueDay || '';
         $('#debtFormTitle').textContent = 'Edit ' + d.name;
         $('#debtFormKicker').textContent = 'Revise the bounty';
         $('#debtSubmit').textContent = 'Save Bounty';
@@ -1251,8 +1309,17 @@
     $('#billList').addEventListener('change', (e) => {
       const cb = e.target.closest('[data-paid]');
       if (cb) dispatch('toggleBill', { id: cb.dataset.paid, paid: cb.checked });
+      const dcb = e.target.closest('[data-debt-paid]');
+      if (dcb) dispatch('toggleDebtPaid', { id: dcb.dataset.debtPaid, paid: dcb.checked });
     });
     $('#billList').addEventListener('click', async (e) => {
+      const go = e.target.closest('[data-goto-debt]');
+      if (go) {
+        switchView('debts');
+        const btn = document.querySelector(`[data-edit-debt="${CSS.escape(go.dataset.gotoDebt)}"]`);
+        if (btn) btn.click();
+        return;
+      }
       const del = e.target.closest('[data-del-bill]');
       if (!del) return;
       const b = state.bills.find((x) => x.id === del.dataset.delBill);

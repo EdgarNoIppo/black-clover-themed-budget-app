@@ -1175,3 +1175,19 @@ label { display: grid; gap: 5px; font-size: .78rem; letter-spacing: .12em; text-
 .mascot .m-embers path { animation: mascotEmber 4s ease-in-out infinite; }
 @keyframes mascotEmber { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-10px); opacity: .4; } }
 .mascot .m-embers path:nth-child(2n) { animation-delay: -2.5s; }
+
+/* debt minimums listed in Active Contracts */
+.bill-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-family: var(--font-ui);
+  font-size: .68rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--crimson-hot);
+  border: 1px solid rgba(230, 25, 46, .6);
+  vertical-align: middle;
+}
+.bill.debt-min { border-left: 3px solid var(--crimson); }
+.muted { color: var(--muted); }
